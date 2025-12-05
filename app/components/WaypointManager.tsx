@@ -1,8 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import { Waypoint } from '../types';
 import { Plus, X, MapPin } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useWaypointForm } from '@/app/hooks/useWaypointForm';
+import { formatCoordinates } from '@/app/lib/utils/formatting';
+import { EmptyState } from './shared/EmptyState';
 
 interface WaypointManagerProps {
   waypoints: Waypoint[];
@@ -15,110 +23,115 @@ export default function WaypointManager({
   onAdd,
   onRemove,
 }: WaypointManagerProps) {
-  const [name, setName] = useState('');
-  const [latitude, setLatitude] = useState('');
-  const [longitude, setLongitude] = useState('');
-
-  const handleAdd = () => {
-    const lat = parseFloat(latitude);
-    const lon = parseFloat(longitude);
-
-    if (name && !isNaN(lat) && !isNaN(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
-      onAdd({
-        name,
-        latitude: lat,
-        longitude: lon,
-        type: 'waypoint',
-      });
-      setName('');
-      setLatitude('');
-      setLongitude('');
-    }
-  };
+  const {
+    name,
+    setName,
+    latitude,
+    setLatitude,
+    longitude,
+    setLongitude,
+    handleAdd,
+  } = useWaypointForm({ onAdd });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <MapPin className="h-5 w-5 text-blue-500" />
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Waypoint'ler
-        </h3>
+    <div className="space-y-3">
+      <div className="flex items-center gap-1.5">
+        <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+        <Label className="text-sm sm:text-base font-semibold">Waypoint'ler</Label>
       </div>
 
-      {/* Waypoint ekleme formu */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 p-4 bg-gray-50 rounded-lg dark:bg-gray-800">
-        <input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Waypoint adı"
-          className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-        />
-        <input
-          type="number"
-          value={latitude}
-          onChange={(e) => setLatitude(e.target.value)}
-          placeholder="Enlem (lat)"
-          step="0.0001"
-          min="-90"
-          max="90"
-          className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-        />
-        <input
-          type="number"
-          value={longitude}
-          onChange={(e) => setLongitude(e.target.value)}
-          placeholder="Boylam (lon)"
-          step="0.0001"
-          min="-180"
-          max="180"
-          className="px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-        />
-        <button
-          onClick={handleAdd}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Ekle
-        </button>
-      </div>
-
-      {/* Waypoint listesi */}
-      {waypoints.length > 0 && (
-        <div className="space-y-2">
-          {waypoints.map((waypoint, index) => (
-            <div
-              key={waypoint.id}
-              className="flex items-center justify-between p-3 bg-white border border-gray-200 rounded-lg dark:bg-gray-800 dark:border-gray-700"
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                  #{index + 1}
-                </span>
-                <div>
-                  <div className="font-medium text-gray-900 dark:text-white">
-                    {waypoint.name}
-                  </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    {waypoint.latitude.toFixed(4)}°, {waypoint.longitude.toFixed(4)}°
-                  </div>
-                </div>
-              </div>
-              <button
-                onClick={() => onRemove(waypoint.id)}
-                className="p-1 text-red-500 hover:text-red-700 transition-colors"
-              >
-                <X className="h-5 w-5" />
-              </button>
+      <Card>
+        <CardContent className="p-2.5 sm:p-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="sm:col-span-2 lg:col-span-1">
+              <Label htmlFor="waypoint-name" className="sr-only">Waypoint adı</Label>
+              <Input
+                id="waypoint-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Waypoint adı"
+                className="h-8 text-sm"
+              />
             </div>
-          ))}
-        </div>
-      )}
+            <div>
+              <Label htmlFor="waypoint-lat" className="sr-only">Enlem</Label>
+              <Input
+                id="waypoint-lat"
+                type="number"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                placeholder="Enlem"
+                step="0.0001"
+                min="-90"
+                max="90"
+                className="h-8 text-sm"
+              />
+            </div>
+            <div>
+              <Label htmlFor="waypoint-lon" className="sr-only">Boylam</Label>
+              <Input
+                id="waypoint-lon"
+                type="number"
+                value={longitude}
+                onChange={(e) => setLongitude(e.target.value)}
+                placeholder="Boylam"
+                step="0.0001"
+                min="-180"
+                max="180"
+                className="h-8 text-sm"
+              />
+            </div>
+            <Button onClick={handleAdd} className="h-8 text-sm" type="button">
+              <Plus className="h-3.5 w-3.5 mr-1.5" />
+              Ekle
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-      {waypoints.length === 0 && (
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center py-4">
-          Henüz waypoint eklenmedi. İsteğe bağlı olarak rota üzerinde waypoint ekleyebilirsiniz.
-        </p>
+      {waypoints.length > 0 ? (
+        <ScrollArea className="h-[180px] sm:h-[220px] md:h-auto md:max-h-[280px]">
+          <div className="space-y-1.5 pr-3">
+            {waypoints.map((waypoint, index) => (
+              <Card key={waypoint.id} className="border">
+                <CardContent className="p-2.5 sm:p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Badge variant="secondary" className="shrink-0 text-xs px-1.5 py-0">
+                        #{index + 1}
+                      </Badge>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium truncate text-xs sm:text-sm">{waypoint.name}</div>
+                        <div className="text-[10px] sm:text-xs text-muted-foreground">
+                          {formatCoordinates(waypoint.latitude, waypoint.longitude)}
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      onClick={() => onRemove(waypoint.id)}
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
+                      type="button"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
+      ) : (
+        <Card className="border-dashed">
+          <CardContent className="p-4">
+            <EmptyState
+              description="Henüz waypoint eklenmedi. İsteğe bağlı olarak rota üzerinde waypoint ekleyebilirsiniz."
+              className="py-4"
+            />
+          </CardContent>
+        </Card>
       )}
     </div>
   );
